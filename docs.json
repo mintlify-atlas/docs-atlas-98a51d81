@@ -90,6 +90,12 @@
               "deployment/backups",
               "deployment/migrations"
             ]
+          },
+          {
+            "group": "CLI Reference",
+            "pages": [
+              "cli-reference"
+            ]
           }
         ]
       },
@@ -106,7 +112,9 @@
               "api/files",
               "api/collections",
               "api/backups",
-              "api/health"
+              "api/batch",
+              "api/health",
+              "api/settings"
             ]
           },
           {

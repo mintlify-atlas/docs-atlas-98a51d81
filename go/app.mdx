@@ -284,7 +284,296 @@ if err := app.ReloadSettings(); err != nil {
 }
 ```
 
-## Safe mode
+## Auxiliary database methods
+
+PocketBase uses two databases: `data.db` for main data and `auxiliary.db` for logs and temporary data.
+
+### AuxDB()
+
+Get the auxiliary database builder instance (automatically routes SELECT to concurrent pool):
+
+```go
+var count int64
+err := app.AuxDB().Select("count(*)").From("_logs").Row(&count)
+```
+
+### AuxConcurrentDB()
+
+Get the concurrent auxiliary database instance (for read operations):
+
+```go
+db := app.AuxConcurrentDB()
+```
+
+### AuxNonconcurrentDB()
+
+Get the nonconcurrent auxiliary database instance (for write operations):
+
+```go
+db := app.AuxNonconcurrentDB()
+```
+
+### AuxHasTable()
+
+Check if a table or view exists in the auxiliary database:
+
+```go
+if app.AuxHasTable("_logs") {
+    log.Println("Logs table exists")
+}
+```
+
+### AuxVacuum()
+
+Reclaim unused disk space in the auxiliary database:
+
+```go
+if err := app.AuxVacuum(); err != nil {
+    log.Fatal(err)
+}
+```
+
+### AuxModelQuery()
+
+Create a preconfigured SELECT query for the auxiliary database:
+
+```go
+log := &core.Log{}
+query := app.AuxModelQuery(log)
+err := query.One(log)
+```
+
+### AuxSave()
+
+Validate and save a model to the auxiliary database:
+
+```go
+log := &core.Log{
+    Level:   int(slog.LevelInfo),
+    Message: "Application started",
+}
+if err := app.AuxSave(log); err != nil {
+    log.Fatal(err)
+}
+```
+
+### AuxSaveNoValidate()
+
+Save a model to the auxiliary database without validation:
+
+```go
+if err := app.AuxSaveNoValidate(log); err != nil {
+    log.Fatal(err)
+}
+```
+
+### AuxDelete()
+
+Delete a model from the auxiliary database:
+
+```go
+if err := app.AuxDelete(log); err != nil {
+    log.Fatal(err)
+}
+```
+
+### AuxRunInTransaction()
+
+Execute a function within an auxiliary database transaction:
+
+```go
+err := app.AuxRunInTransaction(func(txApp core.App) error {
+    log1 := &core.Log{Message: "First log"}
+    log2 := &core.Log{Message: "Second log"}
+    
+    if err := txApp.AuxSave(log1); err != nil {
+        return err
+    }
+    
+    if err := txApp.AuxSave(log2); err != nil {
+        return err
+    }
+    
+    return nil // Both logs will be committed together
+})
+```
+
+<Note>
+It's safe to nest `AuxRunInTransaction` calls as long as you use the callback's `txApp` instance.
+</Note>
+
+## Table operations
+
+### HasTable()
+
+Check if a table or view exists in the main database:
+
+```go
+if app.HasTable("users") {
+    log.Println("Users table exists")
+}
+```
+
+### TableColumns()
+
+Get all column names of a table:
+
+```go
+columns, err := app.TableColumns("users")
+if err != nil {
+    log.Fatal(err)
+}
+log.Println("Columns:", columns) // ["id", "email", "username", "created", ...]
+```
+
+### TableInfo()
+
+Get detailed information about table columns:
+
+```go
+info, err := app.TableInfo("users")
+if err != nil {
+    log.Fatal(err)
+}
+
+for _, col := range info {
+    log.Printf("Column: %s, Type: %s, NotNull: %v\n", 
+        col.Name, col.Type, col.NotNull)
+}
+```
+
+### TableIndexes()
+
+Get all indexes for a table:
+
+```go
+indexes, err := app.TableIndexes("users")
+if err != nil {
+    log.Fatal(err)
+}
+
+for name, sql := range indexes {
+    log.Printf("Index: %s\nSQL: %s\n", name, sql)
+}
+```
+
+### DeleteTable()
+
+Drop a table from the database:
+
+```go
+if err := app.DeleteTable("old_table"); err != nil {
+    log.Fatal(err)
+}
+```
+
+<Warning>
+This method is vulnerable to SQL injection. The table name must come only from trusted input.
+</Warning>
+
+### DeleteView()
+
+Drop a view from the database:
+
+```go
+if err := app.DeleteView("users_view"); err != nil {
+    log.Fatal(err)
+}
+```
+
+<Warning>
+This method is vulnerable to SQL injection. The view name must come only from trusted input.
+</Warning>
+
+### SaveView()
+
+Create or update a persistent SQL view:
+
+```go
+viewQuery := `
+    SELECT id, username, email, created
+    FROM users
+    WHERE verified = TRUE
+`
+
+if err := app.SaveView("verified_users", viewQuery); err != nil {
+    log.Fatal(err)
+}
+```
+
+<Warning>
+This method is vulnerable to SQL injection. Arguments must come only from trusted input.
+</Warning>
+
+### CreateViewFields()
+
+Create a FieldsList from a SELECT query for use in view collections:
+
+```go
+query := `
+    SELECT 
+        (ROW_NUMBER() OVER()) as id,
+        users.username,
+        COUNT(posts.id) as post_count
+    FROM users
+    LEFT JOIN posts ON posts.author = users.id
+    GROUP BY users.id
+`
+
+fields, err := app.CreateViewFields(query)
+if err != nil {
+    log.Fatal(err)
+}
+
+// Use fields when creating a view collection
+collection := &core.Collection{
+    Name:   "user_stats",
+    Type:   "view",
+    Fields: fields,
+}
+```
+
+<Note>
+The SELECT query must have an "id" column and cannot use wildcard (*) columns.
+</Note>
+
+## Transaction helpers
+
+### TxInfo()
+
+Get the transaction info associated with the current app instance:
+
+```go
+if app.IsTransactional() {
+    info := app.TxInfo()
+    
+    // Execute a callback after the transaction completes
+    info.OnComplete(func(txErr error) error {
+        if txErr != nil {
+            log.Println("Transaction failed:", txErr)
+        } else {
+            log.Println("Transaction succeeded")
+        }
+        return nil
+    })
+}
+```
+
+<Note>
+This is useful when you need to execute logic after a transaction completes, such as sending notifications or cleaning up resources.
+</Note>
+
+### IsTransactional()
+
+Check if the current app instance is part of a transaction:
+
+```go
+if app.IsTransactional() {
+    log.Println("Running inside a transaction")
+} else {
+    log.Println("Not in a transaction")
+}
+```
 
 ### UnsafeWithoutHooks()
 
@@ -298,6 +587,77 @@ unsafeApp := app.UnsafeWithoutHooks()
 <Warning>
 Using the unsafe app instance may cause data integrity errors since record validations and normalizations rely on hooks.
 </Warning>
+
+## Additional model methods
+
+### SaveNoValidate()
+
+Save a model to the database without running validations:
+
+```go
+record := core.NewRecord(collection)
+record.Set("name", "John")
+
+// Skip validation hooks
+if err := app.SaveNoValidate(record); err != nil {
+    log.Fatal(err)
+}
+```
+
+<Note>
+Use `Save()` instead if you want to run validations before persisting.
+</Note>
+
+### SaveWithContext()
+
+Save a model with a context to limit execution time:
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+
+if err := app.SaveWithContext(ctx, record); err != nil {
+    log.Fatal(err)
+}
+```
+
+### DeleteWithContext()
+
+Delete a model with a context to limit execution time:
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+
+if err := app.DeleteWithContext(ctx, record); err != nil {
+    log.Fatal(err)
+}
+```
+
+### Validate()
+
+Trigger the OnModelValidate hook for a model without saving:
+
+```go
+record := core.NewRecord(collection)
+record.Set("email", "invalid-email")
+
+if err := app.Validate(record); err != nil {
+    log.Println("Validation failed:", err)
+}
+```
+
+### ValidateWithContext()
+
+Validate a model with a custom context:
+
+```go
+ctx := context.WithValue(context.Background(), "requestId", "12345")
+
+if err := app.ValidateWithContext(ctx, record); err != nil {
+    log.Fatal(err)
+}
+```
 
 ## Type signature
 
