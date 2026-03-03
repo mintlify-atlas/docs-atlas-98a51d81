@@ -1,122 +1,161 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "PocketBase",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#B8DBE4",
+    "light": "#E3F2F7",
+    "dark": "#173B47"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/pocketbase/pocketbase"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/pocketbase/pocketbase"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Getting Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "installation",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "concepts/collections",
+              "concepts/records",
+              "concepts/authentication",
+              "concepts/realtime",
+              "concepts/files",
+              "concepts/api-rules"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Collections",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "collections/overview",
+              "collections/base-collections",
+              "collections/auth-collections",
+              "collections/view-collections",
+              "collections/fields"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Authentication",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "auth/overview",
+              "auth/email-password",
+              "auth/oauth2",
+              "auth/otp",
+              "auth/mfa",
+              "auth/api-rules"
+            ]
+          },
+          {
+            "group": "Files & Storage",
+            "pages": [
+              "files/overview",
+              "files/upload",
+              "files/download",
+              "files/s3-storage"
+            ]
+          },
+          {
+            "group": "Extending PocketBase",
+            "pages": [
+              "extending/overview",
+              "extending/go-framework",
+              "extending/javascript-hooks",
+              "extending/event-hooks",
+              "extending/custom-routes"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/overview",
+              "deployment/going-to-production",
+              "deployment/backups",
+              "deployment/migrations"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "REST API",
             "pages": [
-              "api-reference/introduction"
+              "api/overview",
+              "api/authentication",
+              "api/records",
+              "api/realtime",
+              "api/files",
+              "api/collections",
+              "api/backups",
+              "api/health"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Go SDK",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "go/overview",
+              "go/app",
+              "go/collections",
+              "go/records",
+              "go/database",
+              "go/events",
+              "go/filesystem",
+              "go/mailer",
+              "go/utilities"
+            ]
+          },
+          {
+            "group": "JavaScript SDK",
+            "pages": [
+              "js/overview",
+              "js/app",
+              "js/collections",
+              "js/records",
+              "js/database",
+              "js/events",
+              "js/filesystem",
+              "js/utilities"
+            ]
+          },
+          {
+            "group": "Field Types",
+            "pages": [
+              "fields/text",
+              "fields/number",
+              "fields/bool",
+              "fields/email",
+              "fields/url",
+              "fields/date",
+              "fields/select",
+              "fields/relation",
+              "fields/file",
+              "fields/json",
+              "fields/password",
+              "fields/editor",
+              "fields/autodate"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

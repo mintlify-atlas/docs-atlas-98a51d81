@@ -1,80 +1,386 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get your PocketBase backend running in minutes and create your first collection.
 ---
 
-## Get started in three steps
+This guide walks you through installing PocketBase, starting the server, and creating your first database collection. You'll have a working REST API in under 5 minutes.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+No dependencies required! PocketBase is a single executable that runs on macOS, Linux, Windows, and FreeBSD.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+## Start your first instance
+
+<Steps>
+  <Step title="Download and extract">
+    Download the latest release for your platform from [GitHub](https://github.com/pocketbase/pocketbase/releases):
+
+    <CodeGroup>
+    ```bash macOS/Linux
+    # Download (replace VERSION with the latest version)
+    wget https://github.com/pocketbase/pocketbase/releases/download/vVERSION/pocketbase_VERSION_linux_amd64.zip
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    # Extract
+    unzip pocketbase_VERSION_linux_amd64.zip
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    # Make executable
+    chmod +x pocketbase
+    ```
 
-### Step 2: Deploy your changes
+    ```powershell Windows
+    # Download from GitHub releases page
+    # Extract the zip file
+    # Navigate to the extracted folder
+    ```
+    </CodeGroup>
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Start the server">
+    Run PocketBase with the `serve` command:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    ./pocketbase serve
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    You'll see output like this:
 
-### Step 3: Go live
+    ```text
+    Server started at: http://127.0.0.1:8090
+      - REST API: http://127.0.0.1:8090/api/
+      - Admin UI: http://127.0.0.1:8090/_/
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    <Info>
+      PocketBase creates a `pb_data` directory to store your database and uploaded files. You can customize this with the `--dir` flag.
+    </Info>
+  </Step>
+
+  <Step title="Create your admin account">
+    Open your browser and navigate to:
+
+    ```
+    http://127.0.0.1:8090/_/
+    ```
+
+    You'll be prompted to create an admin account. Fill in your email and password—this account lets you manage your database through the Admin UI.
+  </Step>
+
+  <Step title="Create your first collection">
+    In the Admin UI:
+
+    1. Click **New Collection** in the sidebar
+    2. Choose **Base collection** (for regular database records)
+    3. Name it `posts`
+    4. Click **Create**
+
+    Now add some fields:
+
+    - Click **New field** and select **Plain text**
+    - Name: `title`, Check **Required**
+    - Add another **Editor** field named `content`
+    - Click **Save**
+
+    <Note>
+      PocketBase automatically adds `id`, `created`, and `updated` fields to every collection.
+    </Note>
+  </Step>
+
+  <Step title="Test your API">
+    Your REST API is automatically available. Try creating a record:
+
+    ```bash
+    curl -X POST http://127.0.0.1:8090/api/collections/posts/records \
+      -H "Content-Type: application/json" \
+      -d '{
+        "title": "My first post",
+        "content": "Hello from PocketBase!"
+      }'
+    ```
+
+    Fetch all records:
+
+    ```bash
+    curl http://127.0.0.1:8090/api/collections/posts/records
+    ```
+
+    You should see your newly created post in the JSON response.
+  </Step>
+</Steps>
+
+## Build with the Go library
+
+If you want to extend PocketBase with custom logic, you can use it as a Go library. Here's a minimal example based on the official source:
+
+<Steps>
+  <Step title="Set up your Go project">
+    ```bash
+    mkdir myapp && cd myapp
+    go mod init myapp
+    ```
+  </Step>
+
+  <Step title="Create main.go">
+    Create a `main.go` file with this code from the PocketBase examples:
+
+    ```go main.go
+    package main
+
+    import (
+        "log"
+
+        "github.com/pocketbase/pocketbase"
+        "github.com/pocketbase/pocketbase/core"
+    )
+
+    func main() {
+        app := pocketbase.New()
+
+        app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+            // registers new "GET /hello" route
+            se.Router.GET("/hello", func(re *core.RequestEvent) error {
+                return re.String(200, "Hello world!")
+            })
+
+            return se.Next()
+        })
+
+        if err := app.Start(); err != nil {
+            log.Fatal(err)
+        }
+    }
+    ```
+
+    This example:
+    - Creates a new PocketBase instance with `pocketbase.New()`
+    - Hooks into the `OnServe()` event to add a custom route
+    - Registers a `GET /hello` endpoint that returns "Hello world!"
+    - Starts the application with `app.Start()`
+  </Step>
+
+  <Step title="Install dependencies and run">
+    ```bash
+    go mod tidy
+    go run main.go serve
+    ```
+
+    Your server starts with both the standard PocketBase API and your custom `/hello` route.
+  </Step>
+
+  <Step title="Test your custom route">
+    ```bash
+    curl http://127.0.0.1:8090/hello
+    ```
+
+    You should see: `Hello world!`
+  </Step>
+
+  <Step title="Build for production">
+    Create a statically linked executable:
+
+    ```bash
+    CGO_ENABLED=0 go build
+    ```
+
+    Then deploy your single binary:
+
+    ```bash
+    ./myapp serve
+    ```
+  </Step>
+</Steps>
+
+## Advanced example with plugins
+
+The official PocketBase executable (from releases) is built with additional plugins. Here's what the full `examples/base/main.go` includes:
+
+<CodeGroup>
+```go JavaScript hooks
+// Enable JavaScript hooks from pb_hooks directory
+jsvm.MustRegister(app, jsvm.Config{
+    MigrationsDir: migrationsDir,
+    HooksDir:      hooksDir,
+    HooksWatch:    hooksWatch,
+    HooksPoolSize: hooksPool,
+})
+```
+
+```go Migrations
+// Add migrate command with JavaScript templates
+migratecmd.MustRegister(app, app.RootCmd, migratecmd.Config{
+    TemplateLang: migratecmd.TemplateLangJS,
+    Automigrate:  automigrate,
+    Dir:          migrationsDir,
+})
+```
+
+```go Static files
+// Serve static files from pb_public directory
+app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
+    Func: func(e *core.ServeEvent) error {
+        if !e.Router.HasRoute(http.MethodGet, "/{path...}") {
+            e.Router.GET("/{path...}", apis.Static(os.DirFS(publicDir), indexFallback))
+        }
+        return e.Next()
+    },
+    Priority: 999,
+})
+```
+
+```go GitHub updates
+// Enable self-update from GitHub releases
+ghupdate.MustRegister(app, app.RootCmd, ghupdate.Config{})
+```
+</CodeGroup>
+
+<Info>
+  The prebuilt executables include all these plugins, allowing you to extend PocketBase with JavaScript without writing Go code.
+</Info>
+
+## Common commands
+
+PocketBase includes several built-in commands:
+
+| Command | Description |
+|---------|-------------|
+| `serve` | Start the HTTP server (default port: 8090) |
+| `superuser` | Create or update a superuser account |
+| `migrate` | Run database migrations (when using Go library) |
+| `--help` | Show available commands and flags |
+
+### Create a superuser via CLI
+
+```bash
+./pocketbase superuser create test@example.com password123
+```
+
+### Use a custom port
+
+```bash
+./pocketbase serve --http=0.0.0.0:3000
+```
+
+### Enable development mode
+
+```bash
+./pocketbase serve --dev
+```
+
+Development mode enables:
+- Verbose logging to console
+- SQL query logging
+- Detailed error messages
+
+<Warning>
+  Don't use `--dev` in production—it exposes sensitive information in logs.
+</Warning>
+
+## SDK integration
+
+Connect to your PocketBase API from the frontend using the official SDKs:
+
+<CodeGroup>
+```javascript JavaScript
+import PocketBase from 'pocketbase';
+
+const pb = new PocketBase('http://127.0.0.1:8090');
+
+// Create a record
+const record = await pb.collection('posts').create({
+    title: 'My first post',
+    content: 'Hello from PocketBase!'
+});
+
+// Fetch records
+const records = await pb.collection('posts').getFullList();
+
+// Subscribe to realtime changes
+pb.collection('posts').subscribe('*', (e) => {
+    console.log(e.action); // create, update, delete
+    console.log(e.record);
+});
+```
+
+```dart Dart
+import 'package:pocketbase/pocketbase.dart';
+
+final pb = PocketBase('http://127.0.0.1:8090');
+
+// Create a record
+final record = await pb.collection('posts').create(body: {
+  'title': 'My first post',
+  'content': 'Hello from PocketBase!',
+});
+
+// Fetch records
+final records = await pb.collection('posts').getFullList();
+
+// Subscribe to realtime changes
+pb.collection('posts').subscribe('*', (e) {
+  print(e.action); // create, update, delete
+  print(e.record);
+});
+```
+</CodeGroup>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card
+    title="Database collections"
+    icon="database"
+    href="/collections/overview"
+  >
+    Learn about collection types, fields, and relations
+  </Card>
+  <Card
+    title="Authentication"
+    icon="lock"
+    href="/auth/overview"
+  >
+    Set up user authentication and OAuth2 providers
+  </Card>
+  <Card
+    title="File uploads"
+    icon="file"
+    href="/files/overview"
+  >
+    Handle file uploads and image transformations
+  </Card>
+  <Card
+    title="Extend with Go"
+    icon="code"
+    href="/go/overview"
+  >
+    Add custom business logic and API routes
+  </Card>
 </CardGroup>
 
+## Troubleshooting
+
+### Port already in use
+
+If port 8090 is busy, specify a different port:
+
+```bash
+./pocketbase serve --http=0.0.0.0:8091
+```
+
+### Permission denied on Linux/macOS
+
+Make the executable runnable:
+
+```bash
+chmod +x pocketbase
+```
+
+### Database locked error
+
+This happens if multiple PocketBase instances try to access the same `pb_data` directory. Only run one instance per data directory, or use different `--dir` paths:
+
+```bash
+./pocketbase serve --dir=./pb_data_instance1
+```
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  For production deployments, consider using process managers like systemd, Docker, or PM2 to keep PocketBase running reliably.
 </Note>

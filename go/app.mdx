@@ -1,0 +1,334 @@
+---
+title: App interface
+description: Core PocketBase App interface and methods
+---
+
+The `core.App` interface is the main entry point for all PocketBase functionality. It provides methods for database operations, file storage, settings management, and event hooks.
+
+## Creating an app instance
+
+### New()
+
+Create a new PocketBase instance with default configuration:
+
+```go
+app := pocketbase.New()
+```
+
+### NewWithConfig()
+
+Create a PocketBase instance with custom configuration:
+
+```go
+app := pocketbase.NewWithConfig(pocketbase.Config{
+    DefaultDev: true,
+    DefaultDataDir: "./pb_data",
+    HideStartBanner: false,
+})
+```
+
+## Lifecycle methods
+
+### Bootstrap()
+
+Initialize the application (create data directory, open database connections, load settings):
+
+```go
+if err := app.Bootstrap(); err != nil {
+    log.Fatal(err)
+}
+```
+
+<Note>
+The application is automatically bootstrapped when you call `Start()`. You only need to manually call `Bootstrap()` if you need to initialize the app before starting.
+</Note>
+
+### Start()
+
+Start the application and register default system commands:
+
+```go
+if err := app.Start(); err != nil {
+    log.Fatal(err)
+}
+```
+
+### ResetBootstrapState()
+
+Release initialized resources (close database connections, stop cron ticker):
+
+```go
+if err := app.ResetBootstrapState(); err != nil {
+    log.Fatal(err)
+}
+```
+
+## App properties
+
+### DataDir()
+
+Get the app data directory path:
+
+```go
+dataDir := app.DataDir() // "./pb_data"
+```
+
+### IsDev()
+
+Check if the app is in development mode:
+
+```go
+if app.IsDev() {
+    log.Println("Running in development mode")
+}
+```
+
+### IsBootstrapped()
+
+Check if the application was initialized:
+
+```go
+if app.IsBootstrapped() {
+    // App is ready
+}
+```
+
+### Logger()
+
+Get the default app logger:
+
+```go
+app.Logger().Info("Application started", "version", pocketbase.Version)
+```
+
+### Settings()
+
+Get the loaded app settings:
+
+```go
+settings := app.Settings()
+log.Println("App name:", settings.Meta.AppName)
+```
+
+### Store()
+
+Get the app runtime store (for temporary data):
+
+```go
+app.Store().Set("custom_key", "custom_value")
+value := app.Store().Get("custom_key")
+```
+
+## Database access
+
+### DB()
+
+Get the main database builder instance (automatically routes SELECT to concurrent pool):
+
+```go
+var count int64
+err := app.DB().Select("count(*)").From("_collections").Row(&count)
+```
+
+### ConcurrentDB()
+
+Get the concurrent database instance (for read operations):
+
+```go
+db := app.ConcurrentDB()
+```
+
+### NonconcurrentDB()
+
+Get the nonconcurrent database instance (for write operations):
+
+```go
+db := app.NonconcurrentDB()
+```
+
+## Transactions
+
+### RunInTransaction()
+
+Execute a function within a database transaction:
+
+```go
+err := app.RunInTransaction(func(txApp core.App) error {
+    record := core.NewRecord(collection)
+    record.Set("name", "John")
+    
+    if err := txApp.Save(record); err != nil {
+        return err // Transaction will rollback
+    }
+    
+    return nil // Transaction will commit
+})
+```
+
+<Warning>
+Always use the `txApp` instance passed to your callback function, not the original `app` instance, to ensure operations are part of the transaction.
+</Warning>
+
+## Filesystem
+
+### NewFilesystem()
+
+Create a new filesystem instance for managing files:
+
+```go
+fs, err := app.NewFilesystem()
+if err != nil {
+    log.Fatal(err)
+}
+defer fs.Close()
+
+// Use the filesystem
+exists, _ := fs.Exists("path/to/file.txt")
+```
+
+### NewBackupsFilesystem()
+
+Create a new filesystem instance for managing backups:
+
+```go
+fs, err := app.NewBackupsFilesystem()
+if err != nil {
+    log.Fatal(err)
+}
+defer fs.Close()
+```
+
+## Mail client
+
+### NewMailClient()
+
+Create a new mail client based on current settings:
+
+```go
+mailer := app.NewMailClient()
+
+message := &mailer.Message{
+    From: mail.Address{
+        Name: "Support",
+        Address: "support@example.com",
+    },
+    To: []mail.Address{
+        {Address: "user@example.com"},
+    },
+    Subject: "Welcome!",
+    HTML: "<h1>Welcome to our app</h1>",
+}
+
+if err := mailer.Send(message); err != nil {
+    log.Fatal(err)
+}
+```
+
+## Backups
+
+### CreateBackup()
+
+Create a backup of the current app data:
+
+```go
+ctx := context.Background()
+err := app.CreateBackup(ctx, "backup-2024.zip")
+if err != nil {
+    log.Fatal(err)
+}
+```
+
+### RestoreBackup()
+
+Restore a backup and restart the application:
+
+```go
+ctx := context.Background()
+err := app.RestoreBackup(ctx, "backup-2024.zip")
+if err != nil {
+    log.Fatal(err)
+}
+```
+
+<Warning>
+This feature is experimental and currently expected to work only on UNIX-based systems. The application process will be replaced using `execve`.
+</Warning>
+
+## Other utilities
+
+### Cron()
+
+Get the app cron instance for scheduling tasks:
+
+```go
+app.Cron().Add("daily_cleanup", "0 0 * * *", func() {
+    // Cleanup logic
+})
+```
+
+### SubscriptionsBroker()
+
+Get the realtime subscriptions broker:
+
+```go
+broker := app.SubscriptionsBroker()
+```
+
+### ReloadSettings()
+
+Reinitialize and reload app settings:
+
+```go
+if err := app.ReloadSettings(); err != nil {
+    log.Fatal(err)
+}
+```
+
+## Safe mode
+
+### UnsafeWithoutHooks()
+
+Get a shallow copy of the app without any registered hooks:
+
+```go
+unsafeApp := app.UnsafeWithoutHooks()
+// Use with caution - no validation or normalization hooks will run
+```
+
+<Warning>
+Using the unsafe app instance may cause data integrity errors since record validations and normalizations rely on hooks.
+</Warning>
+
+## Type signature
+
+The `PocketBase` struct embeds the `core.App` interface:
+
+```go
+type PocketBase struct {
+    core.App
+    RootCmd *cobra.Command
+}
+```
+
+The `core.App` interface is implemented by `core.BaseApp`:
+
+```go
+type App interface {
+    // Lifecycle methods
+    Bootstrap() error
+    IsBootstrapped() bool
+    ResetBootstrapState() error
+    
+    // Configuration
+    DataDir() string
+    IsDev() bool
+    Logger() *slog.Logger
+    Settings() *Settings
+    
+    // Database
+    DB() dbx.Builder
+    RunInTransaction(fn func(txApp App) error) error
+    
+    // ... and many more methods
+}
+```
