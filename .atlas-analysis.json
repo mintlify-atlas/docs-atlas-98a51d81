@@ -1,0 +1,179 @@
+{
+  "projectType": "framework",
+  "projectName": "PocketBase",
+  "projectDescription": "Open source realtime backend in a single file with embedded database, authentication, file storage, and admin UI",
+  "theme": "aspen",
+  "primaryColor": "#B8DBE4",
+  "lightColor": "#E3F2F7",
+  "darkColor": "#173B47",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/collections",
+              "concepts/records",
+              "concepts/authentication",
+              "concepts/realtime",
+              "concepts/files",
+              "concepts/api-rules"
+            ]
+          },
+          {
+            "group": "Collections",
+            "pages": [
+              "collections/overview",
+              "collections/base-collections",
+              "collections/auth-collections",
+              "collections/view-collections",
+              "collections/fields"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "auth/overview",
+              "auth/email-password",
+              "auth/oauth2",
+              "auth/otp",
+              "auth/mfa",
+              "auth/api-rules"
+            ]
+          },
+          {
+            "group": "Files & Storage",
+            "pages": [
+              "files/overview",
+              "files/upload",
+              "files/download",
+              "files/s3-storage"
+            ]
+          },
+          {
+            "group": "Extending PocketBase",
+            "pages": [
+              "extending/overview",
+              "extending/go-framework",
+              "extending/javascript-hooks",
+              "extending/event-hooks",
+              "extending/custom-routes"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/overview",
+              "deployment/going-to-production",
+              "deployment/backups",
+              "deployment/migrations"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "REST API",
+            "pages": [
+              "api/overview",
+              "api/authentication",
+              "api/records",
+              "api/realtime",
+              "api/files",
+              "api/collections",
+              "api/backups",
+              "api/health"
+            ]
+          },
+          {
+            "group": "Go SDK",
+            "pages": [
+              "go/overview",
+              "go/app",
+              "go/collections",
+              "go/records",
+              "go/database",
+              "go/events",
+              "go/filesystem",
+              "go/mailer",
+              "go/utilities"
+            ]
+          },
+          {
+            "group": "JavaScript SDK",
+            "pages": [
+              "js/overview",
+              "js/app",
+              "js/collections",
+              "js/records",
+              "js/database",
+              "js/events",
+              "js/filesystem",
+              "js/utilities"
+            ]
+          },
+          {
+            "group": "Field Types",
+            "pages": [
+              "fields/text",
+              "fields/number",
+              "fields/bool",
+              "fields/email",
+              "fields/url",
+              "fields/date",
+              "fields/select",
+              "fields/relation",
+              "fields/file",
+              "fields/json",
+              "fields/password",
+              "fields/editor",
+              "fields/autodate"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Embedded SQLite database with realtime subscriptions",
+    "Built-in authentication (email/password, OAuth2, OTP, MFA)",
+    "File storage with S3 support",
+    "Automatic REST API generation",
+    "Admin dashboard UI",
+    "Extendable via Go or JavaScript",
+    "Database migrations and backups",
+    "Access control with API rules and filters"
+  ],
+  "publicApiSurface": [
+    "pocketbase.New()",
+    "pocketbase.NewWithConfig()",
+    "PocketBase.Start()",
+    "PocketBase.Bootstrap()",
+    "core.App interface",
+    "core.NewBaseApp()",
+    "Collection CRUD APIs",
+    "Record CRUD APIs",
+    "Authentication APIs",
+    "Realtime subscription APIs",
+    "File upload/download APIs",
+    "Backup APIs",
+    "Event hooks (OnServe, OnRecordCreate, OnRecordUpdate, etc.)",
+    "Database query builders",
+    "Field types (TextField, NumberField, RelationField, etc.)",
+    "Middleware (CORS, RateLimit, BodyLimit, Gzip)",
+    "JSVM plugin",
+    "Migration command plugin"
+  ]
+}
